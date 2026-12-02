@@ -1,0 +1,30 @@
+# Environment files (never commit local secrets or credentials)
+.env
+.env.*
+!.env.example
+
+# Python virtual environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Frontend dependencies and build artifacts
+frontend/node_modules/
+frontend/dist/
+
+# Private non-web-exposed protected file storage
+.private_storage/
+backend/.private_storage/
+
+# OS / Editor files
+.DS_Store
+*.swp
+*.swo
+
