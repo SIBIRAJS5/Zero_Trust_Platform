@@ -1,5 +1,6 @@
 # Zero Trust Network Access & Continuous Authorization Platform — Executive Overview
 
+**Submitted By:** SIBIRAJ S  
 **Project Track:** Graduate Cybersecurity Major Project (Project B)  
 **Technology Stack:** Python `3.12.16` | FastAPI `0.165.0` | PostgreSQL `15` | React `19` + TypeScript | Docker / Render  
 **Verification Baseline:** `191 / 191` Pytest Tests Passed (`93%` coverage) | `33 / 33` Security Scenarios Verified | Mean Continuous Auth Overhead: `+8.771 ms` (`n = 30`)  
