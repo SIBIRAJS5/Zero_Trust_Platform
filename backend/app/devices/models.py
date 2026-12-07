@@ -12,11 +12,13 @@ from sqlalchemy import (
     Index,
     String,
     Uuid,
+    event,
     func,
     text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 
+from app.audit.models import _block_audit_mutation
 from app.database.base import Base, TimestampMixin
 from app.schemas.devices import ComplianceStatus, RegistrationStatus
 
@@ -147,3 +149,7 @@ class DevicePostureHistory(Base):
 
     device: Mapped["Device"] = relationship(back_populates="posture_history")
     actor: Mapped["User | None"] = relationship(foreign_keys=[actor_user_id])
+
+
+event.listen(DevicePostureHistory, "before_update", _block_audit_mutation)
+event.listen(DevicePostureHistory, "before_delete", _block_audit_mutation)

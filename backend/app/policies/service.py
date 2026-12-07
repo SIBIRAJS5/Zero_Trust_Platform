@@ -6,6 +6,7 @@ from fastapi import status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.admin.dependencies import enforce_admin_reauthentication
 from app.api.errors import AppException
 from app.audit.service import record_audit_event
 from app.authentication.service import AuthenticatedPrincipal
@@ -163,6 +164,15 @@ def assert_policy_admin(
             "Administrator authorization is required to manage policies.",
             status_code=status.HTTP_403_FORBIDDEN,
             error_code="FORBIDDEN",
+        )
+
+    if attempted_change in {"CREATE", "UPDATE", "ACTIVATE", "DEACTIVATE"}:
+        enforce_admin_reauthentication(
+            db,
+            principal=actor,
+            resource_type="policy",
+            resource_id=policy_id,
+            action=attempted_change.lower(),
         )
 
 

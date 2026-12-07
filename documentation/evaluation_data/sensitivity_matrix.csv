@@ -1,0 +1,10 @@
+case_id,raw_score,normalized_score,factors,strict_level,strict_outcome,baseline_level,baseline_outcome,permissive_level,permissive_outcome
+S1_clean_campus_internal,0,0,,LOW,PERMIT,LOW,PERMIT,LOW,PERMIT
+S2_vpn_internal,5,5,approved_vpn(+5),LOW,PERMIT,LOW,PERMIT,LOW,PERMIT
+S3_vpn_confidential,15,15,approved_vpn(+5); sensitive_resource(+10),LOW,PERMIT,LOW,PERMIT,LOW,PERMIT
+S4_offhours_vpn_confidential,25,25,unusual_access_time(+10); approved_vpn(+5); sensitive_resource(+10),MEDIUM,STEP_UP,LOW,PERMIT,LOW,PERMIT
+S5_aged_session_vpn_conf,35,35,suspicious_session(+20); approved_vpn(+5); sensitive_resource(+10),MEDIUM,STEP_UP,MEDIUM,STEP_UP,LOW,PERMIT
+S6_untrusted_confidential,30,30,untrusted_network(+20); sensitive_resource(+10),MEDIUM,STEP_UP,LOW,PERMIT,LOW,PERMIT
+S7_noncompliant_confidential,40,40,non_compliant_device(+30); sensitive_resource(+10),MEDIUM,STEP_UP,MEDIUM,STEP_UP,LOW,PERMIT
+S8_noncompliant_untrusted_conf,60,60,non_compliant_device(+30); untrusted_network(+20); sensitive_resource(+10),HIGH,DENY,MEDIUM,STEP_UP,MEDIUM,STEP_UP
+S9_noncompliant_untrusted_spoof,75,75,non_compliant_device(+30); untrusted_network(+20); sensitive_resource(+10); client_role_spoof_attempt(+15),HIGH,DENY,HIGH,DENY,MEDIUM,STEP_UP

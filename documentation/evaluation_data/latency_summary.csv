@@ -1,0 +1,6 @@
+scenario_id,endpoint,expected_status,n,min_ms,mean_ms,median_ms,p95_ms,max_ms,stdev_ms
+T1_health_baseline,/health,200,30,1.509,1.599,1.585,1.717,1.739,0.068
+T2_auth_me_login_only,/api/v1/auth/me,200,30,4.887,5.325,5.138,6.512,6.752,0.49
+T3_ztna_permit,/api/v1/resources/lab-notes,200,30,12.771,14.096,13.292,15.239,34.248,3.837
+T4_ztna_step_up,/api/v1/resources/datasets,403,30,10.374,11.661,11.709,12.103,12.83,0.394
+T5_ztna_deny_noncompliant,/api/v1/resources/lab-notes,403,30,11.483,11.874,11.835,12.195,12.196,0.199

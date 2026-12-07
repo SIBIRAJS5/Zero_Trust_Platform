@@ -103,6 +103,10 @@ class Settings(BaseSettings):
     private_storage_dir: str | None = Field(default=None)
     max_document_upload_bytes: int = Field(default=5 * 1024 * 1024, ge=1024, le=50 * 1024 * 1024)
 
+    # Optional single-origin built SPA static serving for containerized / cloud deploys
+    serve_frontend_dist: bool = Field(default=False)
+    frontend_dist_dir: str | None = Field(default=None)
+
     # Deterministic Risk Scoring Engine weights & thresholds
     # Note: Project-specific laboratory assumptions, not universal security standards.
     risk_weight_unknown_device: int = Field(default=30, ge=0, le=100)
@@ -136,6 +140,10 @@ class Settings(BaseSettings):
         if self.database_url is not None:
             raw_url = self.database_url.get_secret_value().strip()
             if raw_url:
+                if raw_url.startswith("postgres://"):
+                    raw_url = "postgresql+psycopg://" + raw_url[len("postgres://") :]
+                elif raw_url.startswith("postgresql://"):
+                    raw_url = "postgresql+psycopg://" + raw_url[len("postgresql://") :]
                 return make_url(raw_url)
 
         password_value: str | None = None
@@ -189,6 +197,12 @@ class Settings(BaseSettings):
         if self.private_storage_dir and self.private_storage_dir.strip():
             return Path(self.private_storage_dir.strip()).expanduser().resolve()
         return (Path(__file__).resolve().parents[1] / ".private_storage").resolve()
+
+    def get_frontend_dist_dir(self) -> Path:
+        """Return the resolved path to the built React frontend distribution directory."""
+        if self.frontend_dist_dir and self.frontend_dist_dir.strip():
+            return Path(self.frontend_dist_dir.strip()).expanduser().resolve()
+        return (Path(__file__).resolve().parents[2] / "frontend" / "dist").resolve()
 
     def is_cookie_secure(self) -> bool:
         """Use Secure cookies in production (or when explicitly configured)."""

@@ -67,6 +67,7 @@ def _setup_user(
     attributes: dict | None = None,
     admin_headers: dict[str, str] | None = None,
     make_compliant: bool = True,
+    reauthenticate_admin: bool = True,
 ) -> tuple[User, dict[str, str], str]:
     password = "Policy-Test-Password-2026!"
     roles = seed_default_roles_and_permissions(db_session)
@@ -87,6 +88,14 @@ def _setup_user(
         json={"username": username, "password": password},
     ).json()["access_token"]
     auth_headers = {"Authorization": f"Bearer {token}"}
+
+    if role_name == RoleName.ADMIN and reauthenticate_admin:
+        reauth_resp = client.post(
+            "/api/v1/admin/reauthenticate",
+            headers=auth_headers,
+            json={"password": password},
+        )
+        assert reauth_resp.status_code == 200
 
     device_id = client.post(
         "/api/v1/devices/register",
@@ -202,6 +211,30 @@ def test_ordinary_users_cannot_manage_policies_and_attempts_are_audited(
             AuditEvent.actor_user_id == researcher.id,
         )
     ) is not None
+
+    # Un-reauthenticated ADMIN must also be blocked from mutating /api/v1/policies*
+    _, fresh_admin_headers, _ = _setup_user(
+        client,
+        db_session,
+        username="pol_admin_unreauth",
+        email="pol.unreauth@university.edu",
+        role_name=RoleName.ADMIN,
+        reauthenticate_admin=False,
+    )
+    unreauth_create = client.post(
+        "/api/v1/policies",
+        headers=fresh_admin_headers,
+        json={
+            "policy_id": "POL-ADMIN-UNREAUTH",
+            "policy_name": "Missing Reauth",
+            "description": "Should require fresh step-up reauthentication",
+            "subject_conditions": {"roles": ["STUDENT"], "attributes": {}},
+            "resource": "lab-notes",
+            "allowed_actions": ["read"],
+        },
+    )
+    assert unreauth_create.status_code == 403
+    assert unreauth_create.json()["error_code"] == "REAUTHENTICATION_REQUIRED"
 
 
 @pytest.mark.parametrize(

@@ -1087,12 +1087,13 @@ def test_zt_pol_027_unauthorized_policy_creation(review_env) -> None:
     resp_pol_route = client.post("/api/v1/policies", headers=res_headers, json=payload)
     assert resp_pol_route.status_code == 403
 
-    # Admin without recent step-up reauthentication must also be rejected on /admin/policies
+    # Admin without recent step-up reauthentication must be rejected on both admin & policy routes
     admin, _ = _create_user(db, role_name=RoleName.ADMIN, prefix="pol027_adm")
     _, admin_headers = _login_bearer(client, username=admin.username)
-    resp_no_reauth = client.post("/api/v1/admin/policies", headers=admin_headers, json=payload)
-    assert resp_no_reauth.status_code == 403
-    assert resp_no_reauth.json()["error_code"] == "REAUTHENTICATION_REQUIRED"
+    for blocked_endpoint in ("/api/v1/admin/policies", "/api/v1/policies"):
+        resp_no_reauth = client.post(blocked_endpoint, headers=admin_headers, json=payload)
+        assert resp_no_reauth.status_code == 403
+        assert resp_no_reauth.json()["error_code"] == "REAUTHENTICATION_REQUIRED"
 
 
 def test_zt_pol_028_unauthorized_policy_modification(review_env) -> None:

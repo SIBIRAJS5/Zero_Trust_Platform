@@ -77,12 +77,15 @@ def require_verified_admin(
     return principal
 
 
-def require_admin_sensitive(
-    request: Request,
-    principal: Annotated[AuthenticatedPrincipal, Depends(require_verified_admin)],
-    db: DbSession,
-) -> AuthenticatedPrincipal:
-    """Require recent administrator reauthentication for high-risk mutations."""
+def enforce_admin_reauthentication(
+    db: Session,
+    *,
+    principal: AuthenticatedPrincipal,
+    resource_type: str = "admin",
+    resource_id: str,
+    action: str,
+) -> None:
+    """Require recent administrator reauthentication and audit step-up challenges."""
     settings = get_settings()
     now = datetime.now(UTC)
     reauth_window = timedelta(seconds=settings.admin_reauth_max_age_seconds)
@@ -92,9 +95,9 @@ def require_admin_sensitive(
             db,
             event_type="ADMIN_REAUTH_REQUIRED",
             actor_user_id=principal.user.id,
-            resource_type="admin",
-            resource_id=request.url.path,
-            action=request.method.lower(),
+            resource_type=resource_type,
+            resource_id=resource_id,
+            action=action,
             decision="STEP_UP",
             reason_code="FRESH_REAUTHENTICATION_REQUIRED",
             details={
@@ -114,5 +117,19 @@ def require_admin_sensitive(
             },
         )
 
+
+def require_admin_sensitive(
+    request: Request,
+    principal: Annotated[AuthenticatedPrincipal, Depends(require_verified_admin)],
+    db: DbSession,
+) -> AuthenticatedPrincipal:
+    """Require recent administrator reauthentication for high-risk mutations."""
+    enforce_admin_reauthentication(
+        db,
+        principal=principal,
+        resource_type="admin",
+        resource_id=request.url.path,
+        action=request.method.lower(),
+    )
     return principal
 

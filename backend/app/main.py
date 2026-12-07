@@ -8,8 +8,10 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
-from app.api.errors import register_exception_handlers
+from app.api.errors import AppException, register_exception_handlers
 from app.api.health import router as health_router
 from app.api.v1.router import api_v1_router
 from app.config import get_settings
@@ -104,6 +106,39 @@ def create_app() -> FastAPI:
     register_exception_handlers(application)
     application.include_router(health_router)
     application.include_router(api_v1_router, prefix=settings.api_v1_prefix)
+
+    if settings.serve_frontend_dist:
+        dist_dir = settings.get_frontend_dist_dir()
+        index_html = dist_dir / "index.html"
+        if index_html.is_file():
+            assets_dir = dist_dir / "assets"
+            if assets_dir.is_dir():
+                application.mount(
+                    "/assets",
+                    StaticFiles(directory=str(assets_dir)),
+                    name="frontend-assets",
+                )
+
+            @application.get("/", include_in_schema=False)
+            def serve_spa_root() -> FileResponse:
+                return FileResponse(index_html)
+
+            @application.get("/{full_path:path}", include_in_schema=False)
+            def serve_spa_fallback(full_path: str) -> FileResponse:
+                if (
+                    full_path == "api"
+                    or full_path.startswith("api/")
+                    or ".private_storage" in full_path
+                ):
+                    raise AppException(
+                        "Requested API endpoint was not found.",
+                        status_code=404,
+                        error_code="NOT_FOUND",
+                    )
+                candidate = (dist_dir / full_path).resolve()
+                if candidate.is_relative_to(dist_dir) and candidate.is_file():
+                    return FileResponse(candidate)
+                return FileResponse(index_html)
 
     return application
 

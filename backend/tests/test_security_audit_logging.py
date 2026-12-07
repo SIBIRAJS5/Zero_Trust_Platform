@@ -20,6 +20,7 @@ from app.authentication.password import hash_password
 from app.config import get_settings
 from app.database.connection import get_engine
 from app.database.session import get_db
+from app.devices.models import Device, DevicePostureHistory
 from app.identity.models import RoleName, User
 from app.identity.seed import seed_default_roles_and_permissions
 from app.main import create_app
@@ -523,6 +524,44 @@ def test_audit_immutability_and_admin_only_viewing_endpoints(
     db_session.flush()
 
     decision_row.outcome = "PERMIT"
+    with pytest.raises(AuditImmutabilityError):
+        db_session.flush()
+    db_session.rollback()
+
+    # ORM-level immutability prevents updating/deleting PolicyAuditLog and DevicePostureHistory
+    pol_audit_row = PolicyAuditLog(
+        id=uuid.uuid4(),
+        policy_id="POL-IMMUTABLE-CHECK",
+        change_type="CREATE",
+        outcome="ALLOW",
+        reason_code="TEST_IMMUTABLE",
+    )
+    db_session.add(pol_audit_row)
+    db_session.flush()
+    pol_audit_row.outcome = "DENY"
+    with pytest.raises(AuditImmutabilityError):
+        db_session.flush()
+    db_session.rollback()
+
+    dev = Device(
+        owner_id=student.id,
+        device_name="immut-test-laptop",
+        operating_system="Linux",
+    )
+    db_session.add(dev)
+    db_session.flush()
+    posture_row = DevicePostureHistory(
+        device_id=dev.id,
+        actor_user_id=student.id,
+        previous_registration_status=None,
+        new_registration_status="REGISTERED",
+        previous_compliance_status=None,
+        new_compliance_status="UNKNOWN",
+        reason="Initial test",
+    )
+    db_session.add(posture_row)
+    db_session.flush()
+    posture_row.new_compliance_status = "COMPLIANT"
     with pytest.raises(AuditImmutabilityError):
         db_session.flush()
     db_session.rollback()

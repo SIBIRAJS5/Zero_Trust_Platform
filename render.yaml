@@ -1,0 +1,30 @@
+# Render Blueprint (https://render.com/docs/blueprint-spec)
+# Deploys managed PostgreSQL 15 + Dockerized FastAPI + React Zero Trust Prototype
+services:
+  - type: web
+    name: ztna-prototype
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: SERVE_FRONTEND_DIST
+        value: "true"
+      - key: ALLOW_SIMULATED_NETWORK_HEADER
+        value: "true"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ztna-postgres
+          property: connectionString
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: PEP_INTERNAL_SECRET
+        generateValue: true
+      - key: MFA_ENCRYPTION_KEY
+        sync: false # Paste output of: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+
+databases:
+  - name: ztna-postgres
+    plan: free
+    postgresMajorVersion: "15"

@@ -14,12 +14,14 @@ from sqlalchemy import (
     Integer,
     String,
     Uuid,
+    event,
     func,
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.audit.models import _block_audit_mutation
 from app.database.base import Base, TimestampMixin
 
 if TYPE_CHECKING:
@@ -164,3 +166,7 @@ class PolicyAuditLog(Base):
 
     policy: Mapped["AccessPolicy | None"] = relationship(back_populates="audit_logs")
     actor: Mapped["User | None"] = relationship(foreign_keys=[actor_user_id])
+
+
+event.listen(PolicyAuditLog, "before_update", _block_audit_mutation)
+event.listen(PolicyAuditLog, "before_delete", _block_audit_mutation)

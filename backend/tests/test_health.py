@@ -1,11 +1,15 @@
 """Tests for health-check, database readiness, API versioning, CORS, and error handling."""
 
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
 from app.api import health as health_module
+from app.config import get_settings
 from app.database.connection import DatabaseConnectionError, DatabaseConnectionStatus
 from app.database.session import get_db
+from app.main import create_app
 
 
 def test_health_check_reports_connected_when_db_ok(
@@ -127,3 +131,55 @@ def test_not_found_returns_structured_error(client: TestClient) -> None:
 def test_get_db_dependency_is_generator() -> None:
     """Verify get_db is an importable FastAPI generator dependency."""
     assert callable(get_db)
+
+
+def test_database_url_scheme_normalization(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Verify postgres:// and postgresql:// cloud URLs normalize to postgresql+psycopg://."""
+    for raw, expected in (
+        ("postgres://u:p@db.host:5432/ztna", "postgresql+psycopg://u:***@db.host:5432/ztna"),
+        ("postgresql://u:p@db.host:5432/ztna", "postgresql+psycopg://u:***@db.host:5432/ztna"),
+    ):
+        monkeypatch.setenv("DATABASE_URL", raw)
+        get_settings.cache_clear()
+        assert get_settings().get_masked_database_url() == expected
+    get_settings.cache_clear()
+
+
+def test_single_origin_spa_serving_and_api_isolation(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify SPA static fallback serves React routes while isolating /api and .private_storage."""
+    dist_dir = tmp_path / "dist"
+    (dist_dir / "assets").mkdir(parents=True)
+    (dist_dir / "index.html").write_text("<html><body>ZTNA-SPA</body></html>", encoding="utf-8")
+    (dist_dir / "assets" / "app.js").write_text("console.log('ok');", encoding="utf-8")
+
+    monkeypatch.setenv("ENVIRONMENT", "test")
+    monkeypatch.setenv("SERVE_FRONTEND_DIST", "true")
+    monkeypatch.setenv("FRONTEND_DIST_DIR", str(dist_dir))
+    get_settings.cache_clear()
+    try:
+        spa_app = create_app()
+        with TestClient(spa_app) as spa_client:
+            root_resp = spa_client.get("/")
+            assert root_resp.status_code == 200
+            assert "ZTNA-SPA" in root_resp.text
+
+            route_resp = spa_client.get("/admin/dashboard")
+            assert route_resp.status_code == 200
+            assert "ZTNA-SPA" in route_resp.text
+
+            asset_resp = spa_client.get("/assets/app.js")
+            assert asset_resp.status_code == 200
+            assert "console.log" in asset_resp.text
+
+            api_miss = spa_client.get("/api/v1/does-not-exist")
+            assert api_miss.status_code == 404
+            assert api_miss.json()["error_code"] == "NOT_FOUND"
+
+            priv_miss = spa_client.get("/.private_storage/secret.bin")
+            assert priv_miss.status_code == 404
+            assert priv_miss.json()["error_code"] == "NOT_FOUND"
+    finally:
+        get_settings.cache_clear()

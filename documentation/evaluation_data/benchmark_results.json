@@ -1,0 +1,1089 @@
+{
+  "generated_at_utc": "2026-12-07T16:42:39.910529+00:00",
+  "environment": {
+    "os": "macOS-26.6.2-arm64-arm-64bit",
+    "python_version": "3.12.16",
+    "cpu_count": 8,
+    "n_repetitions": 30,
+    "n_warmup": 5,
+    "database_mode": "PostgreSQL 15 local savepoint-isolated transaction"
+  },
+  "latency_comparison": {
+    "summary": [
+      {
+        "scenario_id": "T1_health_baseline",
+        "endpoint": "/health",
+        "expected_status": 200,
+        "n": 30,
+        "min_ms": 1.509,
+        "mean_ms": 1.599,
+        "median_ms": 1.585,
+        "p95_ms": 1.717,
+        "max_ms": 1.739,
+        "stdev_ms": 0.068
+      },
+      {
+        "scenario_id": "T2_auth_me_login_only",
+        "endpoint": "/api/v1/auth/me",
+        "expected_status": 200,
+        "n": 30,
+        "min_ms": 4.887,
+        "mean_ms": 5.325,
+        "median_ms": 5.138,
+        "p95_ms": 6.512,
+        "max_ms": 6.752,
+        "stdev_ms": 0.49
+      },
+      {
+        "scenario_id": "T3_ztna_permit",
+        "endpoint": "/api/v1/resources/lab-notes",
+        "expected_status": 200,
+        "n": 30,
+        "min_ms": 12.771,
+        "mean_ms": 14.096,
+        "median_ms": 13.292,
+        "p95_ms": 15.239,
+        "max_ms": 34.248,
+        "stdev_ms": 3.837
+      },
+      {
+        "scenario_id": "T4_ztna_step_up",
+        "endpoint": "/api/v1/resources/datasets",
+        "expected_status": 403,
+        "n": 30,
+        "min_ms": 10.374,
+        "mean_ms": 11.661,
+        "median_ms": 11.709,
+        "p95_ms": 12.103,
+        "max_ms": 12.83,
+        "stdev_ms": 0.394
+      },
+      {
+        "scenario_id": "T5_ztna_deny_noncompliant",
+        "endpoint": "/api/v1/resources/lab-notes",
+        "expected_status": 403,
+        "n": 30,
+        "min_ms": 11.483,
+        "mean_ms": 11.874,
+        "median_ms": 11.835,
+        "p95_ms": 12.195,
+        "max_ms": 12.196,
+        "stdev_ms": 0.199
+      }
+    ],
+    "ztna_permit_overhead_vs_login_only_ms": 8.771,
+    "ztna_permit_ratio_vs_login_only": 2.65
+  },
+  "risk_sensitivity_matrix": [
+    {
+      "case_id": "S1_clean_campus_internal",
+      "raw_score": 0,
+      "normalized_score": 0,
+      "factors": "",
+      "strict_level": "LOW",
+      "strict_outcome": "PERMIT",
+      "baseline_level": "LOW",
+      "baseline_outcome": "PERMIT",
+      "permissive_level": "LOW",
+      "permissive_outcome": "PERMIT"
+    },
+    {
+      "case_id": "S2_vpn_internal",
+      "raw_score": 5,
+      "normalized_score": 5,
+      "factors": "approved_vpn(+5)",
+      "strict_level": "LOW",
+      "strict_outcome": "PERMIT",
+      "baseline_level": "LOW",
+      "baseline_outcome": "PERMIT",
+      "permissive_level": "LOW",
+      "permissive_outcome": "PERMIT"
+    },
+    {
+      "case_id": "S3_vpn_confidential",
+      "raw_score": 15,
+      "normalized_score": 15,
+      "factors": "approved_vpn(+5); sensitive_resource(+10)",
+      "strict_level": "LOW",
+      "strict_outcome": "PERMIT",
+      "baseline_level": "LOW",
+      "baseline_outcome": "PERMIT",
+      "permissive_level": "LOW",
+      "permissive_outcome": "PERMIT"
+    },
+    {
+      "case_id": "S4_offhours_vpn_confidential",
+      "raw_score": 25,
+      "normalized_score": 25,
+      "factors": "unusual_access_time(+10); approved_vpn(+5); sensitive_resource(+10)",
+      "strict_level": "MEDIUM",
+      "strict_outcome": "STEP_UP",
+      "baseline_level": "LOW",
+      "baseline_outcome": "PERMIT",
+      "permissive_level": "LOW",
+      "permissive_outcome": "PERMIT"
+    },
+    {
+      "case_id": "S5_aged_session_vpn_conf",
+      "raw_score": 35,
+      "normalized_score": 35,
+      "factors": "suspicious_session(+20); approved_vpn(+5); sensitive_resource(+10)",
+      "strict_level": "MEDIUM",
+      "strict_outcome": "STEP_UP",
+      "baseline_level": "MEDIUM",
+      "baseline_outcome": "STEP_UP",
+      "permissive_level": "LOW",
+      "permissive_outcome": "PERMIT"
+    },
+    {
+      "case_id": "S6_untrusted_confidential",
+      "raw_score": 30,
+      "normalized_score": 30,
+      "factors": "untrusted_network(+20); sensitive_resource(+10)",
+      "strict_level": "MEDIUM",
+      "strict_outcome": "STEP_UP",
+      "baseline_level": "LOW",
+      "baseline_outcome": "PERMIT",
+      "permissive_level": "LOW",
+      "permissive_outcome": "PERMIT"
+    },
+    {
+      "case_id": "S7_noncompliant_confidential",
+      "raw_score": 40,
+      "normalized_score": 40,
+      "factors": "non_compliant_device(+30); sensitive_resource(+10)",
+      "strict_level": "MEDIUM",
+      "strict_outcome": "STEP_UP",
+      "baseline_level": "MEDIUM",
+      "baseline_outcome": "STEP_UP",
+      "permissive_level": "LOW",
+      "permissive_outcome": "PERMIT"
+    },
+    {
+      "case_id": "S8_noncompliant_untrusted_conf",
+      "raw_score": 60,
+      "normalized_score": 60,
+      "factors": "non_compliant_device(+30); untrusted_network(+20); sensitive_resource(+10)",
+      "strict_level": "HIGH",
+      "strict_outcome": "DENY",
+      "baseline_level": "MEDIUM",
+      "baseline_outcome": "STEP_UP",
+      "permissive_level": "MEDIUM",
+      "permissive_outcome": "STEP_UP"
+    },
+    {
+      "case_id": "S9_noncompliant_untrusted_spoof",
+      "raw_score": 75,
+      "normalized_score": 75,
+      "factors": "non_compliant_device(+30); untrusted_network(+20); sensitive_resource(+10); client_role_spoof_attempt(+15)",
+      "strict_level": "HIGH",
+      "strict_outcome": "DENY",
+      "baseline_level": "HIGH",
+      "baseline_outcome": "DENY",
+      "permissive_level": "MEDIUM",
+      "permissive_outcome": "STEP_UP"
+    }
+  ],
+  "raw_latency_samples": [
+    {
+      "scenario_id": "T1_health_baseline",
+      "iteration": 1,
+      "http_status": 200,
+      "latency_ms": 1.5997
+    },
+    {
+      "scenario_id": "T1_health_baseline",
+      "iteration": 2,
+      "http_status": 200,
+      "latency_ms": 1.5459
+    },
+    {
+      "scenario_id": "T1_health_baseline",
+      "iteration": 3,
+      "http_status": 200,
+      "latency_ms": 1.5879
+    },
+    {
+      "scenario_id": "T1_health_baseline",
+      "iteration": 4,
+      "http_status": 200,
+      "latency_ms": 1.5459
+    },
+    {
+      "scenario_id": "T1_health_baseline",
+      "iteration": 5,
+      "http_status": 200,
+      "latency_ms": 1.702
+    },
+    {
+      "scenario_id": "T1_health_baseline",
+      "iteration": 6,
+      "http_status": 200,
+      "latency_ms": 1.5186
+    },
+    {
+      "scenario_id": "T1_health_baseline",
+      "iteration": 7,
+      "http_status": 200,
+      "latency_ms": 1.6571
+    },
+    {
+      "scenario_id": "T1_health_baseline",
+      "iteration": 8,
+      "http_status": 200,
+      "latency_ms": 1.5731
+    },
+    {
+      "scenario_id": "T1_health_baseline",
+      "iteration": 9,
+      "http_status": 200,
+      "latency_ms": 1.5107
+    },
+    {
+      "scenario_id": "T1_health_baseline",
+      "iteration": 10,
+      "http_status": 200,
+      "latency_ms": 1.717
+    },
+    {
+      "scenario_id": "T1_health_baseline",
+      "iteration": 11,
+      "http_status": 200,
+      "latency_ms": 1.6648
+    },
+    {
+      "scenario_id": "T1_health_baseline",
+      "iteration": 12,
+      "http_status": 200,
+      "latency_ms": 1.602
+    },
+    {
+      "scenario_id": "T1_health_baseline",
+      "iteration": 13,
+      "http_status": 200,
+      "latency_ms": 1.55
+    },
+    {
+      "scenario_id": "T1_health_baseline",
+      "iteration": 14,
+      "http_status": 200,
+      "latency_ms": 1.5274
+    },
+    {
+      "scenario_id": "T1_health_baseline",
+      "iteration": 15,
+      "http_status": 200,
+      "latency_ms": 1.6465
+    },
+    {
+      "scenario_id": "T1_health_baseline",
+      "iteration": 16,
+      "http_status": 200,
+      "latency_ms": 1.5343
+    },
+    {
+      "scenario_id": "T1_health_baseline",
+      "iteration": 17,
+      "http_status": 200,
+      "latency_ms": 1.6531
+    },
+    {
+      "scenario_id": "T1_health_baseline",
+      "iteration": 18,
+      "http_status": 200,
+      "latency_ms": 1.6031
+    },
+    {
+      "scenario_id": "T1_health_baseline",
+      "iteration": 19,
+      "http_status": 200,
+      "latency_ms": 1.5629
+    },
+    {
+      "scenario_id": "T1_health_baseline",
+      "iteration": 20,
+      "http_status": 200,
+      "latency_ms": 1.6814
+    },
+    {
+      "scenario_id": "T1_health_baseline",
+      "iteration": 21,
+      "http_status": 200,
+      "latency_ms": 1.739
+    },
+    {
+      "scenario_id": "T1_health_baseline",
+      "iteration": 22,
+      "http_status": 200,
+      "latency_ms": 1.5813
+    },
+    {
+      "scenario_id": "T1_health_baseline",
+      "iteration": 23,
+      "http_status": 200,
+      "latency_ms": 1.5322
+    },
+    {
+      "scenario_id": "T1_health_baseline",
+      "iteration": 24,
+      "http_status": 200,
+      "latency_ms": 1.5625
+    },
+    {
+      "scenario_id": "T1_health_baseline",
+      "iteration": 25,
+      "http_status": 200,
+      "latency_ms": 1.706
+    },
+    {
+      "scenario_id": "T1_health_baseline",
+      "iteration": 26,
+      "http_status": 200,
+      "latency_ms": 1.5088
+    },
+    {
+      "scenario_id": "T1_health_baseline",
+      "iteration": 27,
+      "http_status": 200,
+      "latency_ms": 1.5378
+    },
+    {
+      "scenario_id": "T1_health_baseline",
+      "iteration": 28,
+      "http_status": 200,
+      "latency_ms": 1.634
+    },
+    {
+      "scenario_id": "T1_health_baseline",
+      "iteration": 29,
+      "http_status": 200,
+      "latency_ms": 1.5273
+    },
+    {
+      "scenario_id": "T1_health_baseline",
+      "iteration": 30,
+      "http_status": 200,
+      "latency_ms": 1.6474
+    },
+    {
+      "scenario_id": "T2_auth_me_login_only",
+      "iteration": 1,
+      "http_status": 200,
+      "latency_ms": 6.7518
+    },
+    {
+      "scenario_id": "T2_auth_me_login_only",
+      "iteration": 2,
+      "http_status": 200,
+      "latency_ms": 5.9322
+    },
+    {
+      "scenario_id": "T2_auth_me_login_only",
+      "iteration": 3,
+      "http_status": 200,
+      "latency_ms": 5.856
+    },
+    {
+      "scenario_id": "T2_auth_me_login_only",
+      "iteration": 4,
+      "http_status": 200,
+      "latency_ms": 5.8355
+    },
+    {
+      "scenario_id": "T2_auth_me_login_only",
+      "iteration": 5,
+      "http_status": 200,
+      "latency_ms": 6.2191
+    },
+    {
+      "scenario_id": "T2_auth_me_login_only",
+      "iteration": 6,
+      "http_status": 200,
+      "latency_ms": 5.7235
+    },
+    {
+      "scenario_id": "T2_auth_me_login_only",
+      "iteration": 7,
+      "http_status": 200,
+      "latency_ms": 5.1617
+    },
+    {
+      "scenario_id": "T2_auth_me_login_only",
+      "iteration": 8,
+      "http_status": 200,
+      "latency_ms": 5.254
+    },
+    {
+      "scenario_id": "T2_auth_me_login_only",
+      "iteration": 9,
+      "http_status": 200,
+      "latency_ms": 5.2015
+    },
+    {
+      "scenario_id": "T2_auth_me_login_only",
+      "iteration": 10,
+      "http_status": 200,
+      "latency_ms": 5.0104
+    },
+    {
+      "scenario_id": "T2_auth_me_login_only",
+      "iteration": 11,
+      "http_status": 200,
+      "latency_ms": 6.5124
+    },
+    {
+      "scenario_id": "T2_auth_me_login_only",
+      "iteration": 12,
+      "http_status": 200,
+      "latency_ms": 5.1646
+    },
+    {
+      "scenario_id": "T2_auth_me_login_only",
+      "iteration": 13,
+      "http_status": 200,
+      "latency_ms": 4.9638
+    },
+    {
+      "scenario_id": "T2_auth_me_login_only",
+      "iteration": 14,
+      "http_status": 200,
+      "latency_ms": 5.2066
+    },
+    {
+      "scenario_id": "T2_auth_me_login_only",
+      "iteration": 15,
+      "http_status": 200,
+      "latency_ms": 4.9818
+    },
+    {
+      "scenario_id": "T2_auth_me_login_only",
+      "iteration": 16,
+      "http_status": 200,
+      "latency_ms": 4.9188
+    },
+    {
+      "scenario_id": "T2_auth_me_login_only",
+      "iteration": 17,
+      "http_status": 200,
+      "latency_ms": 5.176
+    },
+    {
+      "scenario_id": "T2_auth_me_login_only",
+      "iteration": 18,
+      "http_status": 200,
+      "latency_ms": 5.0744
+    },
+    {
+      "scenario_id": "T2_auth_me_login_only",
+      "iteration": 19,
+      "http_status": 200,
+      "latency_ms": 5.051
+    },
+    {
+      "scenario_id": "T2_auth_me_login_only",
+      "iteration": 20,
+      "http_status": 200,
+      "latency_ms": 5.0735
+    },
+    {
+      "scenario_id": "T2_auth_me_login_only",
+      "iteration": 21,
+      "http_status": 200,
+      "latency_ms": 5.3018
+    },
+    {
+      "scenario_id": "T2_auth_me_login_only",
+      "iteration": 22,
+      "http_status": 200,
+      "latency_ms": 5.0303
+    },
+    {
+      "scenario_id": "T2_auth_me_login_only",
+      "iteration": 23,
+      "http_status": 200,
+      "latency_ms": 5.115
+    },
+    {
+      "scenario_id": "T2_auth_me_login_only",
+      "iteration": 24,
+      "http_status": 200,
+      "latency_ms": 5.0656
+    },
+    {
+      "scenario_id": "T2_auth_me_login_only",
+      "iteration": 25,
+      "http_status": 200,
+      "latency_ms": 5.0601
+    },
+    {
+      "scenario_id": "T2_auth_me_login_only",
+      "iteration": 26,
+      "http_status": 200,
+      "latency_ms": 4.9716
+    },
+    {
+      "scenario_id": "T2_auth_me_login_only",
+      "iteration": 27,
+      "http_status": 200,
+      "latency_ms": 5.0804
+    },
+    {
+      "scenario_id": "T2_auth_me_login_only",
+      "iteration": 28,
+      "http_status": 200,
+      "latency_ms": 4.8865
+    },
+    {
+      "scenario_id": "T2_auth_me_login_only",
+      "iteration": 29,
+      "http_status": 200,
+      "latency_ms": 4.9136
+    },
+    {
+      "scenario_id": "T2_auth_me_login_only",
+      "iteration": 30,
+      "http_status": 200,
+      "latency_ms": 5.257
+    },
+    {
+      "scenario_id": "T3_ztna_permit",
+      "iteration": 1,
+      "http_status": 200,
+      "latency_ms": 15.2393
+    },
+    {
+      "scenario_id": "T3_ztna_permit",
+      "iteration": 2,
+      "http_status": 200,
+      "latency_ms": 14.1153
+    },
+    {
+      "scenario_id": "T3_ztna_permit",
+      "iteration": 3,
+      "http_status": 200,
+      "latency_ms": 14.1986
+    },
+    {
+      "scenario_id": "T3_ztna_permit",
+      "iteration": 4,
+      "http_status": 200,
+      "latency_ms": 13.8524
+    },
+    {
+      "scenario_id": "T3_ztna_permit",
+      "iteration": 5,
+      "http_status": 200,
+      "latency_ms": 13.5743
+    },
+    {
+      "scenario_id": "T3_ztna_permit",
+      "iteration": 6,
+      "http_status": 200,
+      "latency_ms": 13.6296
+    },
+    {
+      "scenario_id": "T3_ztna_permit",
+      "iteration": 7,
+      "http_status": 200,
+      "latency_ms": 13.3452
+    },
+    {
+      "scenario_id": "T3_ztna_permit",
+      "iteration": 8,
+      "http_status": 200,
+      "latency_ms": 13.1564
+    },
+    {
+      "scenario_id": "T3_ztna_permit",
+      "iteration": 9,
+      "http_status": 200,
+      "latency_ms": 12.9269
+    },
+    {
+      "scenario_id": "T3_ztna_permit",
+      "iteration": 10,
+      "http_status": 200,
+      "latency_ms": 13.0476
+    },
+    {
+      "scenario_id": "T3_ztna_permit",
+      "iteration": 11,
+      "http_status": 200,
+      "latency_ms": 13.0748
+    },
+    {
+      "scenario_id": "T3_ztna_permit",
+      "iteration": 12,
+      "http_status": 200,
+      "latency_ms": 13.2422
+    },
+    {
+      "scenario_id": "T3_ztna_permit",
+      "iteration": 13,
+      "http_status": 200,
+      "latency_ms": 13.3468
+    },
+    {
+      "scenario_id": "T3_ztna_permit",
+      "iteration": 14,
+      "http_status": 200,
+      "latency_ms": 13.1367
+    },
+    {
+      "scenario_id": "T3_ztna_permit",
+      "iteration": 15,
+      "http_status": 200,
+      "latency_ms": 13.1372
+    },
+    {
+      "scenario_id": "T3_ztna_permit",
+      "iteration": 16,
+      "http_status": 200,
+      "latency_ms": 12.9475
+    },
+    {
+      "scenario_id": "T3_ztna_permit",
+      "iteration": 17,
+      "http_status": 200,
+      "latency_ms": 13.095
+    },
+    {
+      "scenario_id": "T3_ztna_permit",
+      "iteration": 18,
+      "http_status": 200,
+      "latency_ms": 34.2476
+    },
+    {
+      "scenario_id": "T3_ztna_permit",
+      "iteration": 19,
+      "http_status": 200,
+      "latency_ms": 13.925
+    },
+    {
+      "scenario_id": "T3_ztna_permit",
+      "iteration": 20,
+      "http_status": 200,
+      "latency_ms": 13.1118
+    },
+    {
+      "scenario_id": "T3_ztna_permit",
+      "iteration": 21,
+      "http_status": 200,
+      "latency_ms": 13.2176
+    },
+    {
+      "scenario_id": "T3_ztna_permit",
+      "iteration": 22,
+      "http_status": 200,
+      "latency_ms": 13.0695
+    },
+    {
+      "scenario_id": "T3_ztna_permit",
+      "iteration": 23,
+      "http_status": 200,
+      "latency_ms": 13.4264
+    },
+    {
+      "scenario_id": "T3_ztna_permit",
+      "iteration": 24,
+      "http_status": 200,
+      "latency_ms": 13.376
+    },
+    {
+      "scenario_id": "T3_ztna_permit",
+      "iteration": 25,
+      "http_status": 200,
+      "latency_ms": 12.7705
+    },
+    {
+      "scenario_id": "T3_ztna_permit",
+      "iteration": 26,
+      "http_status": 200,
+      "latency_ms": 13.4537
+    },
+    {
+      "scenario_id": "T3_ztna_permit",
+      "iteration": 27,
+      "http_status": 200,
+      "latency_ms": 13.1242
+    },
+    {
+      "scenario_id": "T3_ztna_permit",
+      "iteration": 28,
+      "http_status": 200,
+      "latency_ms": 13.6048
+    },
+    {
+      "scenario_id": "T3_ztna_permit",
+      "iteration": 29,
+      "http_status": 200,
+      "latency_ms": 13.1474
+    },
+    {
+      "scenario_id": "T3_ztna_permit",
+      "iteration": 30,
+      "http_status": 200,
+      "latency_ms": 13.3423
+    },
+    {
+      "scenario_id": "T4_ztna_step_up",
+      "iteration": 1,
+      "http_status": 403,
+      "latency_ms": 11.6477
+    },
+    {
+      "scenario_id": "T4_ztna_step_up",
+      "iteration": 2,
+      "http_status": 403,
+      "latency_ms": 11.7065
+    },
+    {
+      "scenario_id": "T4_ztna_step_up",
+      "iteration": 3,
+      "http_status": 403,
+      "latency_ms": 11.4416
+    },
+    {
+      "scenario_id": "T4_ztna_step_up",
+      "iteration": 4,
+      "http_status": 403,
+      "latency_ms": 11.663
+    },
+    {
+      "scenario_id": "T4_ztna_step_up",
+      "iteration": 5,
+      "http_status": 403,
+      "latency_ms": 11.566
+    },
+    {
+      "scenario_id": "T4_ztna_step_up",
+      "iteration": 6,
+      "http_status": 403,
+      "latency_ms": 11.8643
+    },
+    {
+      "scenario_id": "T4_ztna_step_up",
+      "iteration": 7,
+      "http_status": 403,
+      "latency_ms": 12.0718
+    },
+    {
+      "scenario_id": "T4_ztna_step_up",
+      "iteration": 8,
+      "http_status": 403,
+      "latency_ms": 11.7721
+    },
+    {
+      "scenario_id": "T4_ztna_step_up",
+      "iteration": 9,
+      "http_status": 403,
+      "latency_ms": 11.5313
+    },
+    {
+      "scenario_id": "T4_ztna_step_up",
+      "iteration": 10,
+      "http_status": 403,
+      "latency_ms": 11.4169
+    },
+    {
+      "scenario_id": "T4_ztna_step_up",
+      "iteration": 11,
+      "http_status": 403,
+      "latency_ms": 11.8209
+    },
+    {
+      "scenario_id": "T4_ztna_step_up",
+      "iteration": 12,
+      "http_status": 403,
+      "latency_ms": 11.6338
+    },
+    {
+      "scenario_id": "T4_ztna_step_up",
+      "iteration": 13,
+      "http_status": 403,
+      "latency_ms": 11.7108
+    },
+    {
+      "scenario_id": "T4_ztna_step_up",
+      "iteration": 14,
+      "http_status": 403,
+      "latency_ms": 11.7665
+    },
+    {
+      "scenario_id": "T4_ztna_step_up",
+      "iteration": 15,
+      "http_status": 403,
+      "latency_ms": 11.1158
+    },
+    {
+      "scenario_id": "T4_ztna_step_up",
+      "iteration": 16,
+      "http_status": 403,
+      "latency_ms": 11.765
+    },
+    {
+      "scenario_id": "T4_ztna_step_up",
+      "iteration": 17,
+      "http_status": 403,
+      "latency_ms": 12.1027
+    },
+    {
+      "scenario_id": "T4_ztna_step_up",
+      "iteration": 18,
+      "http_status": 403,
+      "latency_ms": 12.0375
+    },
+    {
+      "scenario_id": "T4_ztna_step_up",
+      "iteration": 19,
+      "http_status": 403,
+      "latency_ms": 10.3745
+    },
+    {
+      "scenario_id": "T4_ztna_step_up",
+      "iteration": 20,
+      "http_status": 403,
+      "latency_ms": 11.8206
+    },
+    {
+      "scenario_id": "T4_ztna_step_up",
+      "iteration": 21,
+      "http_status": 403,
+      "latency_ms": 11.7573
+    },
+    {
+      "scenario_id": "T4_ztna_step_up",
+      "iteration": 22,
+      "http_status": 403,
+      "latency_ms": 11.338
+    },
+    {
+      "scenario_id": "T4_ztna_step_up",
+      "iteration": 23,
+      "http_status": 403,
+      "latency_ms": 11.3835
+    },
+    {
+      "scenario_id": "T4_ztna_step_up",
+      "iteration": 24,
+      "http_status": 403,
+      "latency_ms": 11.7533
+    },
+    {
+      "scenario_id": "T4_ztna_step_up",
+      "iteration": 25,
+      "http_status": 403,
+      "latency_ms": 11.4
+    },
+    {
+      "scenario_id": "T4_ztna_step_up",
+      "iteration": 26,
+      "http_status": 403,
+      "latency_ms": 11.4065
+    },
+    {
+      "scenario_id": "T4_ztna_step_up",
+      "iteration": 27,
+      "http_status": 403,
+      "latency_ms": 12.8304
+    },
+    {
+      "scenario_id": "T4_ztna_step_up",
+      "iteration": 28,
+      "http_status": 403,
+      "latency_ms": 11.808
+    },
+    {
+      "scenario_id": "T4_ztna_step_up",
+      "iteration": 29,
+      "http_status": 403,
+      "latency_ms": 11.8105
+    },
+    {
+      "scenario_id": "T4_ztna_step_up",
+      "iteration": 30,
+      "http_status": 403,
+      "latency_ms": 11.4986
+    },
+    {
+      "scenario_id": "T5_ztna_deny_noncompliant",
+      "iteration": 1,
+      "http_status": 403,
+      "latency_ms": 11.6472
+    },
+    {
+      "scenario_id": "T5_ztna_deny_noncompliant",
+      "iteration": 2,
+      "http_status": 403,
+      "latency_ms": 11.6967
+    },
+    {
+      "scenario_id": "T5_ztna_deny_noncompliant",
+      "iteration": 3,
+      "http_status": 403,
+      "latency_ms": 11.9991
+    },
+    {
+      "scenario_id": "T5_ztna_deny_noncompliant",
+      "iteration": 4,
+      "http_status": 403,
+      "latency_ms": 11.82
+    },
+    {
+      "scenario_id": "T5_ztna_deny_noncompliant",
+      "iteration": 5,
+      "http_status": 403,
+      "latency_ms": 11.8
+    },
+    {
+      "scenario_id": "T5_ztna_deny_noncompliant",
+      "iteration": 6,
+      "http_status": 403,
+      "latency_ms": 11.7287
+    },
+    {
+      "scenario_id": "T5_ztna_deny_noncompliant",
+      "iteration": 7,
+      "http_status": 403,
+      "latency_ms": 11.6948
+    },
+    {
+      "scenario_id": "T5_ztna_deny_noncompliant",
+      "iteration": 8,
+      "http_status": 403,
+      "latency_ms": 11.8782
+    },
+    {
+      "scenario_id": "T5_ztna_deny_noncompliant",
+      "iteration": 9,
+      "http_status": 403,
+      "latency_ms": 11.6927
+    },
+    {
+      "scenario_id": "T5_ztna_deny_noncompliant",
+      "iteration": 10,
+      "http_status": 403,
+      "latency_ms": 12.1252
+    },
+    {
+      "scenario_id": "T5_ztna_deny_noncompliant",
+      "iteration": 11,
+      "http_status": 403,
+      "latency_ms": 11.6076
+    },
+    {
+      "scenario_id": "T5_ztna_deny_noncompliant",
+      "iteration": 12,
+      "http_status": 403,
+      "latency_ms": 11.7826
+    },
+    {
+      "scenario_id": "T5_ztna_deny_noncompliant",
+      "iteration": 13,
+      "http_status": 403,
+      "latency_ms": 12.172
+    },
+    {
+      "scenario_id": "T5_ztna_deny_noncompliant",
+      "iteration": 14,
+      "http_status": 403,
+      "latency_ms": 12.0333
+    },
+    {
+      "scenario_id": "T5_ztna_deny_noncompliant",
+      "iteration": 15,
+      "http_status": 403,
+      "latency_ms": 11.7646
+    },
+    {
+      "scenario_id": "T5_ztna_deny_noncompliant",
+      "iteration": 16,
+      "http_status": 403,
+      "latency_ms": 11.8513
+    },
+    {
+      "scenario_id": "T5_ztna_deny_noncompliant",
+      "iteration": 17,
+      "http_status": 403,
+      "latency_ms": 12.0634
+    },
+    {
+      "scenario_id": "T5_ztna_deny_noncompliant",
+      "iteration": 18,
+      "http_status": 403,
+      "latency_ms": 11.7902
+    },
+    {
+      "scenario_id": "T5_ztna_deny_noncompliant",
+      "iteration": 19,
+      "http_status": 403,
+      "latency_ms": 11.7387
+    },
+    {
+      "scenario_id": "T5_ztna_deny_noncompliant",
+      "iteration": 20,
+      "http_status": 403,
+      "latency_ms": 12.1855
+    },
+    {
+      "scenario_id": "T5_ztna_deny_noncompliant",
+      "iteration": 21,
+      "http_status": 403,
+      "latency_ms": 11.9721
+    },
+    {
+      "scenario_id": "T5_ztna_deny_noncompliant",
+      "iteration": 22,
+      "http_status": 403,
+      "latency_ms": 11.8509
+    },
+    {
+      "scenario_id": "T5_ztna_deny_noncompliant",
+      "iteration": 23,
+      "http_status": 403,
+      "latency_ms": 11.483
+    },
+    {
+      "scenario_id": "T5_ztna_deny_noncompliant",
+      "iteration": 24,
+      "http_status": 403,
+      "latency_ms": 12.1964
+    },
+    {
+      "scenario_id": "T5_ztna_deny_noncompliant",
+      "iteration": 25,
+      "http_status": 403,
+      "latency_ms": 11.7903
+    },
+    {
+      "scenario_id": "T5_ztna_deny_noncompliant",
+      "iteration": 26,
+      "http_status": 403,
+      "latency_ms": 11.9658
+    },
+    {
+      "scenario_id": "T5_ztna_deny_noncompliant",
+      "iteration": 27,
+      "http_status": 403,
+      "latency_ms": 12.1952
+    },
+    {
+      "scenario_id": "T5_ztna_deny_noncompliant",
+      "iteration": 28,
+      "http_status": 403,
+      "latency_ms": 12.0409
+    },
+    {
+      "scenario_id": "T5_ztna_deny_noncompliant",
+      "iteration": 29,
+      "http_status": 403,
+      "latency_ms": 12.0663
+    },
+    {
+      "scenario_id": "T5_ztna_deny_noncompliant",
+      "iteration": 30,
+      "http_status": 403,
+      "latency_ms": 11.5929
+    }
+  ]
+}
