@@ -6,11 +6,16 @@ import os
 
 from sqlalchemy import select
 
+from app.audit import models as _audit_models  # noqa: F401
+from app.authentication import models as _auth_models  # noqa: F401
 from app.authentication.password import hash_password
 from app.database.session import get_session_factory
+from app.devices import models as _device_models  # noqa: F401
 from app.identity.models import RoleName, User
 from app.identity.seed import seed_default_roles_and_permissions
+from app.policies import models as _policy_models  # noqa: F401
 from app.policies.seed import seed_default_policies
+from app.resources import models as _resource_models  # noqa: F401
 
 
 def seed_baseline() -> None:
