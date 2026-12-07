@@ -8,7 +8,9 @@ services:
     healthCheckPath: /health
     envVars:
       - key: ENVIRONMENT
-        value: production
+        value: development
+      - key: COOKIE_SECURE
+        value: "true"
       - key: SERVE_FRONTEND_DIST
         value: "true"
       - key: ALLOW_SIMULATED_NETWORK_HEADER
@@ -23,6 +25,12 @@ services:
         generateValue: true
       - key: MFA_ENCRYPTION_KEY
         sync: false # Paste output of: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+      - key: BOOTSTRAP_ADMIN_USERNAME
+        value: ztna_admin
+      - key: BOOTSTRAP_ADMIN_EMAIL
+        value: admin@ztna.local
+      - key: BOOTSTRAP_ADMIN_PASSWORD
+        sync: false # Optional (>= 12 chars) to auto-create initial demo ADMIN user on boot
 
 databases:
   - name: ztna-postgres
